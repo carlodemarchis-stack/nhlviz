@@ -204,10 +204,14 @@ def games(label):
 
 def rest_all(kind, report, label, gtype):
     rows, start = [], 0
-    exp = urllib.parse.quote(f"seasonId={sid(label)} and gameTypeId={gtype}")
+    # The stats API (Dec 2026) wants the season as a range, terms in this order,
+    # and the sort as JSON; the old "seasonId=X and gameTypeId=Y" / sort=playerId 400s.
+    s = sid(label)
+    exp = urllib.parse.quote(f"gameTypeId={gtype} and seasonId<={s} and seasonId>={s}")
+    sort = urllib.parse.quote('[{"property":"playerId","direction":"ASC"}]')
     while True:
         d = get(f"{STATS}/{kind}/{report}?isAggregate=false&isGame=false&start={start}"
-                f"&limit=100&sort=playerId&cayenneExp={exp}")
+                f"&limit=100&sort={sort}&cayenneExp={exp}")
         rows += d["data"]
         start += 100
         if start >= d["total"]:
